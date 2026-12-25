@@ -1,0 +1,86 @@
+pool: Default
+
+trigger: none
+
+stages:
+- stage: init
+  displayName: Init & Validate stage- CI
+  jobs:
+  - job: initValidate
+    displayName: Init & Validate job
+    steps:
+    - task: TerraformTask@5
+      displayName: Init Task
+      inputs:
+        provider: 'azurerm'
+        command: 'init'
+        workingDirectory: '$(System.DefaultWorkingDirectory)/environments/dev'
+        backendServiceArm: 'rajeev-secret-sc'
+        backendAzureRmStorageAccountName: 'stgrajeev09'
+        backendAzureRmContainerName: 'nextops-dev'
+        backendAzureRmKey: 'nextops-grouping-dev.tfstate'
+    - task: TerraformTask@5
+      displayName: validatetask- CI
+      inputs:
+        provider: 'azurerm'
+        command: 'validate'
+        workingDirectory: '$(System.DefaultWorkingDirectory)/environments/dev'
+
+- stage: plan
+  displayName: plan stage- CI
+  jobs:
+  - job: plan
+    displayName: Init & plan
+    steps:
+    - task: TerraformTask@5
+      displayName: Init Task
+      inputs:
+        provider: 'azurerm'
+        command: 'init'
+        workingDirectory: '$(System.DefaultWorkingDirectory)/environments/dev'
+        backendServiceArm: 'rajeev-secret-sc'
+        backendAzureRmStorageAccountName: 'stgrajeev09'
+        backendAzureRmContainerName: 'nextops-dev'
+        backendAzureRmKey: 'nextops-grouping-dev.tfstate' 
+
+    - task: TerraformTask@5
+      displayName: Plan task
+      inputs:
+        provider: 'azurerm'
+        command: 'plan'
+        workingDirectory: '$(System.DefaultWorkingDirectory)/environments/dev'
+        environmentServiceNameAzureRM: 'rajeev-secret-sc'
+
+- stage: ManualStage
+  displayName: Manual stage
+  pool: server
+  jobs:
+  - job: manual
+    steps:
+    - task: ManualValidation@1
+      inputs:
+        notifyUsers: 'abc@abc.com'
+        allowApproversToApproveTheirOwnRuns: false
+        onTimeout: 'resume'
+
+- stage: Apply
+  displayName: apply stage- CD
+  jobs:
+  - job: apply
+    steps:
+    - task: TerraformTask@5
+      displayName: Init Task
+      inputs:
+        provider: 'azurerm'
+        command: 'init'
+        workingDirectory: '$(System.DefaultWorkingDirectory)/environments/dev'
+        backendServiceArm: 'rajeev-secret-sc'
+        backendAzureRmStorageAccountName: 'stgrajeev09'
+        backendAzureRmContainerName: 'nextops-dev'
+        backendAzureRmKey: 'nextops-grouping-dev.tfstate'
+    - task: TerraformTask@5
+      inputs:
+        provider: 'azurerm'
+        command: 'apply'
+        workingDirectory: '$(System.DefaultWorkingDirectory)/environments/dev'
+        environmentServiceNameAzureRM: 'rajeev-secret-sc'
